@@ -1,0 +1,66 @@
+---
+- name: Install postgres, python adapter and ACL
+  apt:
+    name:
+      - postgresql
+      - python3-psycopg2
+      - acl
+    state: present
+    update_cache: yes
+
+- name: Start postgres
+  systemd:
+    name: postgresql
+    state: started
+    enabled: yes
+    daemon_reload: yes
+
+- name: Create a database
+  postgresql_db:
+    name: hotels_db
+  become: yes
+  become_user: postgres
+
+- name: create user hotel_user
+  postgresql_user:
+    db: hotels_db
+    name: hotel_user
+    password: hotel_pass
+    priv: ALL
+    state: present
+  become_user: postgres
+
+- name: Grant privileges on schema public to hotel_user
+  postgresql_query:
+    db: hotels_db
+    query: |
+      GRANT ALL PRIVILEGES ON SCHEMA public TO hotel_user;
+      GRANT CREATE ON SCHEMA public TO hotel_user;
+      ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO hotel_user;
+      ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON SEQUENCES TO hotel_user;
+  become: yes
+  become_user: postgres
+  register: grant_result
+  failed_when: false 
+
+- name: Debug grant permissions
+  debug:
+    msg: "Granted permissions to hotel_user on schema public"
+  when: grant_result is changed
+
+- name: Allow remote connections in postgresql.conf
+  lineinfile:
+    path: /etc/postgresql/16/main/postgresql.conf
+    regexp: "^#listen_addresses ="
+    line: "listen_addresses = '*'"
+  notify: restart postgres
+
+- name: Allow all to connect in pg_hba.conf
+  postgresql_pg_hba:
+    dest: /etc/postgresql/16/main/pg_hba.conf
+    contype: host
+    databases: all
+    method: trust
+    users: all
+    address: 0.0.0.0/0
+  notify: restart postgres

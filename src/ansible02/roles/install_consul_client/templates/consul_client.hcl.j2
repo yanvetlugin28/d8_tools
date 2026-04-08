@@ -1,0 +1,13 @@
+server = false
+data_dir = "/var/lib/consul"
+bind_addr = "0.0.0.0"
+advertise_addr = "{{ ansible_host }}"
+retry_join = ["192.168.58.21"]
+
+connect {
+  enabled = true
+}
+
+ports {
+  grpc = 8502
+}

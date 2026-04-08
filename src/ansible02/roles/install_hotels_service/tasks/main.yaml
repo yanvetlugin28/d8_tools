@@ -1,0 +1,82 @@
+---
+- name: apt upd
+  apt:
+    update_cache: yes
+
+- name: Install openjdk-8-jdk, maven and ACL
+  apt:
+    name:
+      - openjdk-8-jdk
+      - maven
+      - acl
+    state: present
+    update_cache: yes
+
+- name: Create hotel group
+  group:
+    name: hotels
+    state: present
+
+- name: Create hotel user
+  user:
+    name: hotels
+    group: hotels
+
+- name: Create hotel directory
+  file:
+    path: /opt/hotel-service
+    owner: hotels
+    state: directory
+    mode: '0755'
+
+- name: Copy hotel-service files
+  copy:
+    src: hotel-service/
+    dest: /opt/hotel-service
+    owner: hotels
+    group: hotels
+    mode: '0755'
+
+- name: Clean target directory before build
+  file:
+    path: /opt/hotel-service/target
+    state: absent
+  become: yes
+
+- name: mvn dependency go offline
+  command: mvn dependency:go-offline
+  args:
+    chdir: /opt/hotel-service
+  become: yes
+  become_user: hotels
+
+- name: Build project
+  command: mvn package -DskipTests
+  args:
+    chdir: /opt/hotel-service
+  become: yes
+  become_user: hotels
+
+- name: Rename jar file to a fixed name
+  shell: mv /opt/hotel-service/target/*.jar /opt/hotel-service/target/hotel-service.jar
+  become: yes
+
+- name: wait for envoy
+  wait_for:
+    port: 5432
+
+- name: Copy hotels.service.j2
+  template:
+    src: hotels.service.j2
+    dest: /etc/systemd/system/hotels.service
+    owner: hotels
+    group: hotels
+    mode: '0644'
+  notify: restart hotels-service
+
+- name: Start the hotels-service
+  systemd:
+    name: hotels
+    state: started
+    enabled: yes
+    daemon_reload: yes

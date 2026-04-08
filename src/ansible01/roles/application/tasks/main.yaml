@@ -1,0 +1,90 @@
+---
+- name: Update apt cache
+  apt:
+    update_cache: yes
+
+- name: Rm old Docker 
+  apt:
+    name:
+      - docker.io
+      - docker-doc
+      - docker-compose
+      - docker-compose-v2
+      - podman-docker
+      - containerd
+      - runc
+    state: absent
+    
+- name: Install dependencies
+  apt:
+        name:
+          - ca-certificates
+          - curl
+          - python3-docker
+        state: present
+
+- name: Create directory for Docker GPG key
+  file:
+    path: /etc/apt/keyrings
+    state: directory
+    mode: '0755'
+
+- name: Download Docker GPG key
+  get_url:
+    url: https://download.docker.com/linux/ubuntu/gpg
+    dest: /etc/apt/keyrings/docker.asc
+    mode: '0644'
+
+- name: Add Docker repository for Apple Silicon
+  apt_repository:
+    repo: "deb [arch=arm64 signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu {{ ansible_lsb.codename }} stable"
+    state: present
+    update_cache: yes
+
+- name: Main istalling
+  apt:
+    name:
+      - docker-ce
+      - docker-ce-cli
+      - containerd.io
+      - docker-buildx-plugin
+      - docker-compose-plugin
+    state: present
+
+- name: Add vagrant user to docker group
+  user:
+    name: vagrant
+    groups: docker
+    append: yes
+
+- name: Ensure Docker is started
+  systemd:
+    name: docker
+    state: started
+    enabled: yes 
+    
+- name: Create directories on nodes
+  file:
+    path: /home/vagrant/app
+    state: directory
+    owner: vagrant
+    group: vagrant
+    mode: '0755'
+
+- name: Copy Docker-compose.yaml and services to nodes
+  copy:
+    src: ~/app/
+    dest: /home/vagrant/app/
+    owner: vagrant
+    group: vagrant
+    mode: '0644'
+
+- name: Create external Docker network
+  docker_network:
+    name: hotel-overlay-net
+    state: present
+
+- name: Deploy application
+  shell:
+    cmd: docker compose -f Docker-compose.yaml up -d
+    chdir: /home/vagrant/app

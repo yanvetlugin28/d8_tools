@@ -1,0 +1,24 @@
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+
+Vagrant.configure("2") do |config|
+  config.vm.box = "bento/ubuntu-24.04"
+
+  config.vm.define "manager" do |manager|
+    manager.vm.hostname = "manager"
+    manager.vm.network "private_network", ip: "192.168.58.20"
+    manager.vm.synced_folder "./", "/home/vagrant"
+  end
+  
+  config.vm.define "node01" do |node01|
+    node01.vm.hostname = "node01"
+    node01.vm.network "private_network", ip: "192.168.58.21"
+    node01.vm.network "forwarded_port", guest: 8087, host: 8087, id: "gateway"
+    node01.vm.network "forwarded_port", guest: 8081, host: 8081, id: "session"
+  end
+
+  config.vm.define "node02" do |node02|
+    node02.vm.hostname = "node02"
+    node02.vm.network "private_network", ip: "192.168.58.22"
+  end
+end

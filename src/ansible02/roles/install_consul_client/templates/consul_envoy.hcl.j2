@@ -1,0 +1,26 @@
+service {
+  name = "{{ consul_service_name }}"
+  port = {{ service_port }}
+  
+  connect {
+    sidecar_service {
+      {% if consul_service_name == 'api' %}
+      proxy {
+        upstreams = [
+          {
+            destination_name = "db"
+            local_bind_port = 5432
+          }
+        ]
+      }
+      {% endif %}
+    }
+  }
+
+  check {
+    name = "Check port {{ service_port }}"
+    tcp = "localhost:{{ service_port }}"
+    interval = "10s"
+    timeout = "5s"
+  }
+}

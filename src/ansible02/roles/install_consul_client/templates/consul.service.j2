@@ -1,0 +1,12 @@
+[Unit]
+Description="Settings for consul and start it"
+After=network-online.target
+
+[Service]
+User=consul
+Group=consul
+ExecStart=/usr/local/bin/consul agent -config-dir=/etc/consul.d/
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

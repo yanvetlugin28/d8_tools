@@ -1,0 +1,7 @@
+[nodes]
+node01 ansible_host=192.168.58.21
+node02 ansible_host=192.168.58.22
+
+[all:vars]
+ansible_user=vagrant
+ansible_ssh_private_key_file=/home/vagrant/.ssh/id_rsa

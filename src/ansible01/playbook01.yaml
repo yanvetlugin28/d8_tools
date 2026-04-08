@@ -1,0 +1,13 @@
+---
+- name: Deploy Microservices(node01)
+  hosts: node01
+  become: yes
+  roles:
+    - application
+
+- name: Setup Apache and Postgres(node02)
+  hosts: node02
+  become: yes
+  roles:
+    - apache
+    - postgres

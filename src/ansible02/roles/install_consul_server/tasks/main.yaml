@@ -1,0 +1,53 @@
+---
+- name: Create consul group
+  group:
+    name: consul
+    state: present
+
+- name: Create consul user
+  user:
+    name: consul
+    group: consul
+    system: yes
+    shell: /bin/false
+
+- name: Create directory for consul
+  file:
+    state: directory
+    path: "{{ item }}"
+    owner: consul
+    group: consul
+    mode: '0755'
+  loop:
+    - /etc/consul.d
+    - /var/lib/consul
+
+- name: Install consul(unarchive block)
+  copy:
+    src: consul_arm64
+    dest: /usr/local/bin/consul
+    remote_src: no
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Copy consul_server.hcl.j2 file
+  template:
+    src: consul_server.hcl.j2
+    dest: /etc/consul.d/consul.hcl
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Copy service config
+  template:
+    src: consul.service.j2
+    dest: /etc/systemd/system/consul.service
+    mode: '0644'
+
+- name: Launch consul on consul_server
+  systemd:
+    name: consul
+    state: started
+    enabled: yes
+    daemon_reload: yes

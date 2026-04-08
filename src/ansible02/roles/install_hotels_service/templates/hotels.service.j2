@@ -1,0 +1,19 @@
+[Unit]
+Description="Configure hotel-service launch"
+After=network-online.target consul-envoy.service
+Requires=consul-envoy.service
+
+[Service]
+User=hotels
+Group=hotels
+WorkingDirectory=/opt/hotel-service
+Environment="POSTGRES_HOST=127.0.0.1"
+Environment="POSTGRES_PORT=5432"
+Environment="POSTGRES_DB=hotels_db"
+Environment="POSTGRES_USER=hotel_user"
+Environment="POSTGRES_PASSWORD=hotel_pass"
+ExecStart=/usr/bin/java -jar /opt/hotel-service/target/hotel-service.jar
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target

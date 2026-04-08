@@ -1,0 +1,24 @@
+---
+- name: Launch consul service(consul server)
+  hosts: consul_server
+  become: yes
+  roles:
+    - install_consul_server
+
+- name: Launch bd service(consul client)
+  hosts: db
+  become: yes
+  roles:
+    - install_db
+
+- name: Start consul_client on api and db machines
+  hosts: consul_client
+  become: yes
+  roles:
+    - install_consul_client
+
+- name: Launch api service(consul client)
+  hosts: api
+  become: yes
+  roles:
+    - install_hotels_service

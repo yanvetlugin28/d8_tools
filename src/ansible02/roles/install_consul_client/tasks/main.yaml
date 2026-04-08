@@ -1,0 +1,85 @@
+---
+- name: Create consul group
+  group:
+    name: consul
+    state: present
+
+- name: Create consul user
+  user:
+    name: consul
+    group: consul
+    system: yes
+    shell: /bin/false
+
+- name: Create directory for consul
+  file:
+    state: directory
+    path: "{{ item }}"
+    owner: consul
+    group: consul
+    mode: '0755'
+  loop:
+    - /etc/consul.d
+    - /var/lib/consul
+
+- name: Install consul
+  copy:
+    src: consul_arm64
+    dest: /usr/local/bin/consul
+    remote_src: no
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: Copy consul_client.hcl.j2 file
+  template:
+    src: consul_client.hcl.j2
+    dest: /etc/consul.d/consul_client.hcl
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Copy service config for consul
+  template:
+    src: consul.service.j2
+    dest: /etc/systemd/system/consul.service
+    mode: '0644'
+
+- name: Launch consul on consul_server
+  systemd:
+    name: consul
+    state: started
+    enabled: yes
+    daemon_reload: yes
+
+- name: cp service json
+  copy:
+    src: "/home/vagrant/src/ansible02/{{ consul_service_name }}.json"
+    dest: "/etc/consul.d/{{ consul_service_name }}.json"
+
+- name: Install envoy
+  copy:
+    src: envoy-1.37.0-linux-aarch_64
+    dest: /usr/local/bin/envoy
+    mode: '0755'
+
+- name: Copy consul_envoy.hcl.j2
+  template:
+    src: consul_envoy.hcl.j2
+    dest: /etc/consul.d/consul_envoy.hcl
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Copy service config for envoy
+  template:
+    src: consul_envoy.service.j2
+    dest: /etc/systemd/system/consul-envoy.service
+    mode: '0644'
+
+- name: Launch envoy for consul
+  systemd:
+    name: consul-envoy
+    state: started
+    enabled: yes
+    daemon_reload: yes

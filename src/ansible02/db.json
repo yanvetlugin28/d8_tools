@@ -1,0 +1,12 @@
+{
+  "service": {
+    "name": "db",
+    "port": 5432,
+    "check": {"tcp": "127.0.0.1:5432", "interval": "10s", "timeout": "1s"},
+    "connect": {
+      "sidecar_service": {
+        "port": 9090
+      }
+    }
+  }
+}

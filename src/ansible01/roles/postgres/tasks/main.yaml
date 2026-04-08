@@ -1,0 +1,38 @@
+---
+- name: Install PostgreSQL
+  apt:
+    name:
+      - postgresql
+      - postgresql-contrib
+      - python3-psycopg2
+      - acl
+    state: present
+    update_cache: yes
+
+- name: Start PostgreSQL
+  systemd:
+    name: postgresql
+    state: started
+    enabled: yes
+
+- name: Create database
+  become: yes
+  become_user: postgres
+  postgresql_db:
+    name: db_db
+
+- name: Create table and insert data
+  become: yes
+  become_user: postgres
+  postgresql_query:
+    db: db_db
+    query: |
+      CREATE TABLE IF NOT EXISTS db_table (
+        id SERIAL PRIMARY KEY,
+        name TEXT
+      );
+      DELETE FROM db_table;
+      INSERT INTO db_table (name) VALUES
+      ('faaaa'),
+      ('Pepe'),
+      ('vatafaa');

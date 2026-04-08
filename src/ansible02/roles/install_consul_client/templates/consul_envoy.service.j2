@@ -1,0 +1,13 @@
+[Unit]
+Description="Configure and launch consul-envoy"
+After=network-online.target consul.service
+Requires=consul.service
+
+[Service]
+User=consul
+Group=consul
+ExecStart=/usr/local/bin/consul connect envoy -ignore-envoy-compatibility -sidecar-for {{ consul_service_name }}
+Restart=on-failure
+
+[Install]
+WantedBy=multi-user.target 

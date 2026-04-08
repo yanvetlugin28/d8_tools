@@ -1,0 +1,19 @@
+[manager]
+manager ansible_host=192.168.58.20
+
+[consul_server]
+consul_server ansible_host=192.168.58.21
+
+[api]
+api ansible_host=192.168.58.22 consul_service_name=api service_port=8082
+
+[db]
+db ansible_host=192.168.58.23 consul_service_name=db service_port=5432
+
+[consul_client:children]
+api
+db
+
+[all:vars]
+ansible_user=vagrant
+ansible_ssh_private_key_file=~/.ssh/id_rsa

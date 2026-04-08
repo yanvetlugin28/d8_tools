@@ -1,0 +1,11 @@
+---
+- name: restart hotels service
+  systemd:
+    name: hotels-service
+    state: restarted
+    enabled: yes
+    daemon_reload: yes
+
+- name: reload systemd
+  systemd:
+    daemon_reload: yes
